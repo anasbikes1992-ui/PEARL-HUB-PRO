@@ -16,7 +16,7 @@ import { ProviderAnalytics } from '@/components/ProviderAnalytics';
 import ProviderCRM from '@/components/ProviderCRM';
 import RealTimeTracker from '@/components/RealTimeTracker';
 import ProviderSecurity from '@/components/ProviderSecurity';
-import { Sparkles, LayoutDashboard, List, Users, BarChart3, Settings, Truck, TrendingUp, Info, Shield, ShieldAlert } from 'lucide-react';
+import { Sparkles, LayoutDashboard, List, Users, BarChart3, Settings, Truck, TrendingUp, Info, Shield, ShieldAlert, Lock, Coins, Wallet } from 'lucide-react';
 
 const PredictiveRevenueChart = () => {
   return (
@@ -77,6 +77,59 @@ const StatusBadge = ({ status }: { status: ListingStatus }) => {
     rejected: 'bg-mist-500/10 text-mist-500 border-mist-500/20',
   };
   return <Badge variant="outline" className={`uppercase text-[10px] font-black tracking-widest ${variants[status]}`}>{status}</Badge>;
+};
+
+const EscrowWealthProtectionCard = () => {
+  const [usdcMode, setUsdcMode] = useState(true);
+  return (
+    <div className="bg-gradient-to-br from-[#2A3B8F]/20 to-[#171B36] border border-[#2A3B8F]/30 rounded-[2.5rem] p-8 shadow-[0_0_50px_rgba(42,59,143,0.15)] relative overflow-hidden">
+      <div className="absolute -right-10 -top-10 text-[10rem] opacity-5 text-indigo-400">
+        <Wallet />
+      </div>
+      <div className="flex justify-between items-start mb-8 relative z-10">
+        <div>
+          <h3 className="text-xl font-black text-pearl tracking-tight flex items-center gap-3">
+            <Coins className="text-indigo-400 w-6 h-6" /> Provider Treasury
+          </h3>
+          <p className="text-mist text-xs mt-1 font-medium">Stablecoin Payouts & Secured Escrow</p>
+        </div>
+        <div className="flex items-center gap-3 bg-black/40 p-2 rounded-xl border border-white/5">
+          <span className="text-[10px] font-black text-mist uppercase tracking-widest">LKR</span>
+          <Switch checked={usdcMode} onCheckedChange={setUsdcMode} className="data-[state=checked]:bg-indigo-500" />
+          <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-1">
+            USDC <Sparkles className="w-2 h-2" />
+          </span>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="text-[10px] font-black uppercase tracking-widest text-mist mb-2">Available to Withdraw</div>
+          <div className="text-3xl font-black text-pearl">
+            {usdcMode ? "$8,240.50" : "Rs. 2,472,150"}
+          </div>
+          <div className="text-xs font-bold text-emerald-400 mt-2 flex items-center gap-1">
+            <TrendingUp className="w-3 h-3" /> +$450 this week
+          </div>
+        </div>
+        
+        <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-5 relative overflow-hidden">
+          <div className="absolute right-[-10px] bottom-[-10px] opacity-10">
+            <Lock className="w-24 h-24" />
+          </div>
+          <div className="text-[10px] font-black uppercase tracking-widest text-indigo-300 mb-2 flex items-center gap-1.5">
+            <Lock className="w-3 h-3" /> Escrow Locked
+          </div>
+          <div className="text-3xl font-black text-indigo-100">
+            {usdcMode ? "$1,450.00" : "Rs. 435,000"}
+          </div>
+          <div className="text-[10px] font-bold text-indigo-300/70 mt-2 leading-tight">
+            Protected deposits. Releases 24h after guest check-in/event to prevent Ikman-style fraud.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default function ProviderDashboard() {
@@ -204,6 +257,9 @@ export default function ProviderDashboard() {
                 </div>
               ))}
             </div>
+
+            {/* Escrow Wealth Protection (Zero-Fraud Ikman Killer + Crypto Hedging) */}
+            <EscrowWealthProtectionCard />
 
             {/* Analytics Section */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

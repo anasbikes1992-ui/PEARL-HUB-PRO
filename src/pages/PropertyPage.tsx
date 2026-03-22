@@ -12,6 +12,7 @@ import ImageUpload from "@/components/ImageUpload";
 import { getRecommendations, Recommandable } from "@/lib/recommendations";
 import CheckoutModal from "@/components/CheckoutModal";
 import AIUniversalChat from "@/components/AIUniversalChat";
+import VirtualTourViewer from "@/components/VirtualTourViewer";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +35,7 @@ const PropertyPage = () => {
   const [paymentContext, setPaymentContext] = useState<{ amount: number; description: string; onSuccess: () => void }>({ amount: 0, description: "", onSuccess: () => {} });
   const [showInquiry, setShowInquiry] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
+  const [showVR, setShowVR] = useState(false);
   const [listingImages, setListingImages] = useState<string[]>([]);
   const [wantedImages, setWantedImages] = useState<string[]>([]);
   
@@ -317,9 +319,18 @@ const PropertyPage = () => {
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-emerald to-emerald/70 flex items-center justify-center text-6xl text-pearl">{selectedProp.images[0]}</div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-obsidian/80 to-transparent" />
-              <div className="absolute bottom-4 left-7 right-7 flex justify-between items-end">
-                <div>
+              
+              {/* Virtual Tour Overlay Trigger */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-8">
+                <button onClick={() => setShowVR(true)} 
+                  className="pointer-events-auto bg-black/50 hover:bg-black/80 backdrop-blur-sm border border-white/20 text-white px-6 py-2.5 rounded-full font-black uppercase tracking-widest text-xs flex items-center gap-2 shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all hover:scale-105">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Launch 360° VR
+                </button>
+              </div>
+
+              <div className="absolute inset-0 bg-gradient-to-t from-obsidian/80 to-transparent pointer-events-none" />
+              <div className="absolute bottom-4 left-7 right-7 flex justify-between items-end pointer-events-none">
+                <div className="pointer-events-auto">
                   <h2 className="text-pearl text-xl mb-1">{selectedProp.title}</h2>
                   <p className="text-pearl/75 text-sm">📍 {selectedProp.location} • {selectedProp.property_type}</p>
                 </div>
@@ -457,6 +468,14 @@ const PropertyPage = () => {
         isOpen={showAIChat} 
         onClose={() => setShowAIChat(false)} 
         recipientName={selectedProp?.owner_id ? "Direct Owner" : "Licensed Broker"} 
+      />
+
+      {/* 360 WebGL VR Viewer */}
+      <VirtualTourViewer
+        isOpen={showVR}
+        onClose={() => setShowVR(false)}
+        imageUrl={selectedProp?.images[0] || ""}
+        title={selectedProp?.title || "Property View"}
       />
 
       {/* Wanted Ad Modal */}
