@@ -16,10 +16,12 @@ import { localizeContent } from "@/lib/ai-localizer";
 import { PlusCircle, Pencil, Trash2, Sparkles } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { getRecommendations, Recommandable } from "@/lib/recommendations";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const VehiclesPage = () => {
   const { 
-    vehicles, currentUser, userRole, 
+    currentUser, userRole, 
     addNotification, addRecentlyViewed,
     globalSettings, language
   } = useStore();
@@ -36,6 +38,42 @@ const VehiclesPage = () => {
   const [showInquiry, setShowInquiry] = useState(false);
   const [showTracker, setShowTracker] = useState(false);
   const [trackerVehicle, setTrackerVehicle] = useState<Vehicle | null>(null);
+
+  const { data: vehicles = [], isLoading } = useQuery({
+    queryKey: ["vehicles_listings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vehicles_listings").select("*");
+      if (error) throw error;
+      return data.map((row: any): Vehicle => ({
+        id: row.id,
+        provider_id: row.provider_id,
+        title: row.title,
+        description: row.description,
+        vehicle_type: row.vehicle_type as any || "car",
+        make: row.make || "Unknown",
+        model: row.model || "Unknown",
+        year: row.year || new Date().getFullYear(),
+        seats: row.seats || 4,
+        price_per_day: Number(row.price_per_day) || 0,
+        currency: "LKR",
+        images: row.images && row.images.length > 0 ? row.images : ["🚗"],
+        features: row.features || [],
+        with_driver: row.with_driver || false,
+        insurance_included: row.insurance_included || true,
+        location: row.location,
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        fuel: row.fuel || "Petrol",
+        rating: Number(row.rating) || 0,
+        trips: row.trips || 0,
+        is_fleet: row.is_fleet || false,
+        fleet_size: row.fleet_size || 1,
+        status: row.status as any || "active",
+        admin_note: row.admin_note,
+        created_at: row.created_at
+      }));
+    }
+  });
 
   const vehicleTypes = [{ id: "all", label: "All" }, { id: "car", label: "Cars" }, { id: "van", label: "Vans" }, { id: "suv", label: "SUVs" }, { id: "bus", label: "Buses" }, { id: "luxury_coach", label: "Luxury Coach" }];
 
@@ -132,7 +170,12 @@ const VehiclesPage = () => {
       </div>
 
       <div className="container py-10">
-        {viewMode === "map" ? (
+        {isLoading ? (
+           <div className="flex flex-col items-center justify-center py-20">
+             <div className="w-12 h-12 rounded-full border-4 border-ruby/20 border-t-ruby animate-spin mb-4" />
+             <div className="text-ruby font-bold tracking-widest uppercase text-xs">Syncing Fleet Data...</div>
+           </div>
+        ) : viewMode === "map" ? (
           <LeafletMap markers={mapMarkers} center={[7.8731, 80.7718]} zoom={8} height="500px" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -181,6 +224,13 @@ const VehiclesPage = () => {
                 </div>
               </motion.div>
             ))}
+          </div>
+        )}
+        {!isLoading && filtered.length === 0 && (
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="text-5xl mb-3">🚗</div>
+            <h3>No vehicles found</h3>
+            <p className="mt-2">The database returned 0 results. Try adjusting your filters or be the first to list!</p>
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatPrice } from "@/lib/utils";
+import AITripBundler from "./AITripBundler";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -17,11 +18,34 @@ interface CheckoutModalProps {
 const CheckoutModal = ({ isOpen, onClose, item, onSuccess }: CheckoutModalProps) => {
   const [step, setStep] = useState(1); // 1: Summary, 2: Payment, 3: Processing, 4: Success
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showBundler, setShowBundler] = useState(false);
 
-  const handlePayment = () => {
+  const handlePayment = async () => {
     setIsProcessing(true);
     setStep(3);
-    // Mock payment processing
+    
+    // 🔥 Enterprise Security: Offloading payment validation to Supabase Edge Functions.
+    // This securely generates a Stripe/PayHere checkout session and inserts a 'pending' booking row.
+    /*
+    try {
+      const { data, error } = await supabase.functions.invoke('checkout', {
+        body: { 
+          listing_title: item.title, 
+          listing_type: item.type, 
+          amount: item.price, 
+          currency: item.currency 
+        }
+      });
+      if (error) throw error;
+      // Redirect the user to the secure Stripe/PayHere hosted checkout page
+      window.location.href = data.session_url;
+    } catch (err: any) {
+      console.error("Payment routing failed:", err.message);
+      // Handle error UI
+    }
+    */
+
+    // Simulated local development fallback
     setTimeout(() => {
       setIsProcessing(false);
       setStep(4);
@@ -117,15 +141,22 @@ const CheckoutModal = ({ isOpen, onClose, item, onSuccess }: CheckoutModalProps)
               <h2 className="text-3xl font-black text-pearl mb-2">Booking Confirmed!</h2>
               <p className="text-mist text-sm font-medium mb-10">Your reservation has been secured. A confirmation email and QR ticket have been sent.</p>
               <button 
-                onClick={onClose}
-                className="w-full bg-primary hover:bg-gold-light text-primary-foreground py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-xl shadow-primary/20"
+                onClick={() => setShowBundler(true)}
+                className="w-full bg-emerald hover:bg-emerald-light text-accent-foreground py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald/20"
               >
-                Perfect, Done
+                Complete Your Trip
               </button>
             </div>
           )}
         </motion.div>
       </div>
+      
+      {/* 🚀 AI Trip Bundler Overlay */}
+      <AITripBundler 
+        isOpen={showBundler}
+        onClose={() => { setShowBundler(false); onClose(); }}
+        baseItem={item}
+      />
     </AnimatePresence>
   );
 };

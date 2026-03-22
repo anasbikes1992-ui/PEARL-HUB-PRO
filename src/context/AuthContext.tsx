@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
+import { useStore } from "@/store/useStore";
 
 interface AuthContextType {
   user: User | null;
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const { setCurrentUser, setUserRole, logout } = useStore();
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
@@ -47,6 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setTimeout(() => fetchProfile(session.user.id), 0);
       } else {
         setProfile(null);
+        logout();
       }
       setLoading(false);
     });
@@ -69,7 +72,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .select("*")
       .eq("id", userId)
       .single();
-    if (data) setProfile(data as ProfileData);
+    if (data) {
+      setProfile(data as ProfileData);
+      setCurrentUser(data as any); 
+      if (data.role) setUserRole(data.role as any);
+    }
   };
 
   const signUp = async (email: string, password: string, metadata?: Record<string, string>) => {
@@ -92,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     await supabase.auth.signOut();
     setProfile(null);
+    logout();
   };
 
   const resetPassword = async (email: string) => {

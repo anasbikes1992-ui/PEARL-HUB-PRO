@@ -14,9 +14,12 @@ import CheckoutModal from "@/components/CheckoutModal";
 import { useMemo } from "react";
 import { PlusCircle, Pencil, Trash2, Sparkles } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const EventsPage = () => {
   const { 
+    currentUser, userRole,
     addNotification, addRecentlyViewed,
     globalSettings, language
   } = useStore();
@@ -33,6 +36,39 @@ const EventsPage = () => {
   const [showPayment, setShowPayment] = useState(false);
   const [gateTime, setGateTime] = useState("18:00");
   const [showInquiry, setShowInquiry] = useState(false);
+
+  const { data: events = [], isLoading } = useQuery({
+    queryKey: ["events_listings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("events_listings").select("*");
+      if (error) throw error;
+      return data.map((row: any): PearlEvent => ({
+        id: row.id,
+        provider_id: row.provider_id,
+        title: row.title,
+        description: row.description,
+        category: row.category as any || "concert",
+        location: row.location,
+        venue: row.venue || "Unknown Venue",
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        date: new Date(row.event_date || row.created_at).toLocaleDateString(),
+        time: row.event_time || "18:00",
+        image: row.image || "🎭",
+        prices: row.prices || { standard: 5000 },
+        seats: row.seats || { rows: 10, cols: 20, booked: [] },
+        totalSeats: row.total_seats || 200,
+        availableSeats: row.available_seats || 200,
+        tickets_sold: row.tickets_sold || 0,
+        has_seat_map: row.has_seat_map || true,
+        qr_enabled: row.qr_enabled || true,
+        tags: row.tags || [],
+        status: row.status as any || "active",
+        admin_note: row.admin_note,
+        created_at: row.created_at
+      }));
+    }
+  });
 
   const eventCategories = [{ id: "all", label: "All Events" }, { id: "cinema", label: "🎬 Cinema" }, { id: "concert", label: "🎵 Concerts" }, { id: "sports", label: "🏏 Sports" }];
 
@@ -107,8 +143,14 @@ const EventsPage = () => {
       </div>
 
       <div className="container py-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((evt, i) => (
+        {isLoading ? (
+           <div className="flex flex-col items-center justify-center py-20">
+             <div className="w-12 h-12 rounded-full border-4 border-indigo/20 border-t-indigo animate-spin mb-4" />
+             <div className="text-indigo font-bold tracking-widest uppercase text-xs">Syncing Event Box Office...</div>
+           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filtered.map((evt, i) => (
             <motion.div key={evt.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
               onClick={() => { setSelected(evt); setStep(1); setSelectedSeats([]); setQuantity(1); setTicketType("standard"); setGateTime("18:00"); setSeatConfig({ vipRows: Math.max(1, Math.floor(evt.seats.rows * 0.1)), premiumRows: Math.max(1, Math.floor(evt.seats.rows * 0.2)) }); addRecentlyViewed({ id: evt.id, title: evt.title, type: "event", price: evt.prices.standard, image: evt.image, location: evt.venue }); }}
               className="bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer border border-border flex">
@@ -152,8 +194,16 @@ const EventsPage = () => {
                 </div>
               </div>
             </motion.div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
+        {!isLoading && filtered.length === 0 && (
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="text-5xl mb-3">🎭</div>
+            <h3>No events found</h3>
+            <p className="mt-2">The database returned 0 results. Check back later for upcoming shows!</p>
+          </div>
+        )}
       </div>
 
       {/* Booking Modal */}

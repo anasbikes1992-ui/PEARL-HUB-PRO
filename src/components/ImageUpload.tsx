@@ -15,6 +15,9 @@ interface ImageUploadProps {
   circular?: boolean;
 }
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 const ImageUpload = ({ bucket, maxFiles = 5, onUpload, existingUrls = [], className = "", label = "Upload Photos", circular = false }: ImageUploadProps) => {
   const { currentUser, showToast } = useStore();
   const [previews, setPreviews] = useState<string[]>(existingUrls);
@@ -28,8 +31,21 @@ const ImageUpload = ({ bucket, maxFiles = 5, onUpload, existingUrls = [], classN
       showToast("Authentication required for upload.", "error");
       return;
     }
+
+    const validFiles = files.filter(f => {
+      if (!ALLOWED_MIME_TYPES.includes(f.type)) {
+        showToast(`Format rejected: ${f.name}. Only JPG, PNG, WEBP allowed.`, "error");
+        return false;
+      }
+      if (f.size > MAX_FILE_SIZE) {
+        showToast(`File too large: ${f.name}. Maximum size is 5MB.`, "error");
+        return false;
+      }
+      return true;
+    });
+
     const remaining = maxFiles - previews.length;
-    const toUpload = files.slice(0, remaining);
+    const toUpload = validFiles.slice(0, remaining);
     if (toUpload.length === 0) return;
 
     setUploading(true);

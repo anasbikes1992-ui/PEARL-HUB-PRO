@@ -29,6 +29,8 @@ export interface UserProfile {
   spent?: number;
   bookings?: number;
   verification_badges?: string[];
+  kyc_status?: 'unverified' | 'pending' | 'verified' | 'rejected';
+  mfa_enabled?: boolean;
 }
 
 // ─────────────────────────────────────────────

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useStore } from "@/store/useStore";
 import { UserRole } from "@/types";
+import { useAuth } from "@/context/AuthContext";
 
 const AuthPage = () => {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
@@ -14,7 +15,8 @@ const AuthPage = () => {
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  const { setCurrentUser, setUserRole, addNotification } = useStore();
+  const { addNotification } = useStore();
+  const { signIn, signUp, resetPassword } = useAuth();
   const navigate = useNavigate();
 
   const roleOptions: { value: UserRole; label: string; desc: string }[] = [
@@ -34,49 +36,32 @@ const AuthPage = () => {
       return;
     }
     setLoading(true);
-    
-    // Simulating authentication against a hardened registry
-    setTimeout(() => {
+    try {
       if (mode === "forgot") {
+        const { error } = await resetPassword(email);
+        if (error) throw error;
         addNotification("Email sent", "Password reset link sent to your email!");
         setMode("login");
+      } else if (mode === "signup") {
+        const { error } = await signUp(email, password, {
+          full_name: name,
+          phone,
+          role,
+        });
+        if (error) throw error;
+        addNotification("Success", "Account created successfully. Please sign in.");
+        setMode("login");
       } else {
-        // Enterprise Demo Credentials
-        const demoAccounts: Record<string, UserRole> = {
-          "admin@demo.com": "admin",
-          "customer@demo.com": "customer",
-          "provider@demo.com": "vehicle_provider",
-          "owner@demo.com": "owner",
-          "broker@demo.com": "broker",
-          "stay@demo.com": "stay_provider",
-          "vehicle@demo.com": "vehicle_provider",
-          "event@demo.com": "event_provider",
-          "sme@demo.com": "sme"
-        };
-
-        const isDemo = demoAccounts[email.toLowerCase()] && password === "123456";
-        const isSystemAdmin = email.toLowerCase() === "admin@pearlhub.lk" || email.toLowerCase() === "admin@demo.com";
-        
-        const mockUser = {
-          id: isSystemAdmin ? "ADM-001" : `U${Math.floor(Math.random() * 1000)}`,
-          email,
-          name: name || (email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1)),
-          role: mode === "signup" ? role : (isDemo ? demoAccounts[email.toLowerCase()] : (isSystemAdmin ? "admin" : "customer")) as UserRole,
-          verified: true,
-          balance: isSystemAdmin ? 1000000 : 25000,
-          joined: new Date().toISOString()
-        };
-        
-        setCurrentUser(mockUser);
-        setUserRole(mockUser.role);
-        addNotification("Success", `Authenticated as ${mockUser.role.toUpperCase()}`);
-        
-        if (mockUser.role === "admin") navigate("/admin");
-        else if (mockUser.role === "customer") navigate("/dashboard");
-        else navigate("/provider");
+        const { error } = await signIn(email, password);
+        if (error) throw error;
+        addNotification("Success", "Signed in successfully");
+        navigate("/dashboard");
       }
+    } catch (err: any) {
+      addNotification("Authentication Failed", err.message || "An error occurred");
+    } finally {
       setLoading(false);
-    }, 1200);
+    }
   };
 
   return (

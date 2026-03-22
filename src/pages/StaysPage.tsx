@@ -16,12 +16,13 @@ import { localizeContent } from "@/lib/ai-localizer";
 import { PlusCircle, Pencil, Trash2, Sparkles } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { getRecommendations, Recommandable } from "@/lib/recommendations";
-import CheckoutModal from "@/components/CheckoutModal";
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const StaysPage = () => {
   const { 
-    stays, currentUser, userRole, 
+    currentUser, userRole, 
     addNotification, addRecentlyViewed, 
     addToCompare, compareItems, toggleFavorite, favorites,
     globalSettings, language
@@ -41,6 +42,38 @@ const StaysPage = () => {
   const [specialRequests, setSpecialRequests] = useState("");
   const [showPayment, setShowPayment] = useState(false);
   const [showInquiry, setShowInquiry] = useState(false);
+
+  const { data: stays = [], isLoading } = useQuery({
+    queryKey: ["stays_listings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("stays_listings").select("*");
+      if (error) throw error;
+      return data.map((row: any): Stay => ({
+        id: row.id,
+        provider_id: row.provider_id,
+        name: row.name,
+        description: row.description,
+        location: row.location,
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        price_per_night: Number(row.price_per_night) || 0,
+        currency: "LKR",
+        images: row.images && row.images.length > 0 ? row.images : ["🏨"],
+        amenities: row.amenities || [],
+        bedrooms: row.bedrooms || 1,
+        bathrooms: row.bathrooms || 1,
+        max_guests: row.max_guests || 2,
+        stars: row.stars || 0,
+        rating: Number(row.rating) || 0,
+        review_count: row.review_count || 0,
+        status: row.status as any || "active",
+        stay_type: row.stay_type || "hotel",
+        rooms: row.rooms || 1,
+        approved: row.approved || false,
+        created_at: row.created_at
+      }));
+    }
+  });
 
   const stayTypes = [{ id: "all", label: "All" }, { id: "star_hotel", label: "Star Hotels" }, { id: "villa", label: "Villas" }, { id: "guest_house", label: "Guest Houses" }, { id: "hostel", label: "Hostels" }, { id: "lodge", label: "Lodges" }];
 
@@ -142,7 +175,12 @@ const StaysPage = () => {
       </div>
 
       <div className="container py-10">
-        {viewMode === "map" ? (
+        {isLoading ? (
+           <div className="flex flex-col items-center justify-center py-20">
+             <div className="w-12 h-12 rounded-full border-4 border-sapphire/20 border-t-sapphire animate-spin mb-4" />
+             <div className="text-sapphire font-bold tracking-widest uppercase text-xs">Syncing Accommodations...</div>
+           </div>
+        ) : viewMode === "map" ? (
           <LeafletMap markers={mapMarkers} center={[7.8731, 80.7718]} zoom={8} height="500px" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -199,6 +237,13 @@ const StaysPage = () => {
                 </div>
               </motion.div>
             ))}
+          </div>
+        )}
+        {!isLoading && filtered.length === 0 && (
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="text-5xl mb-3">🏨</div>
+            <h3>No stays found</h3>
+            <p className="mt-2">The database returned 0 results. Try adjusting your filters or be the first to list!</p>
           </div>
         )}
       </div>

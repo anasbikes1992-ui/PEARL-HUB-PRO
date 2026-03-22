@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useStore } from "@/store/useStore";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { useEffect, useRef } from "react";
 
 import Header from "@/components/Header";
@@ -78,26 +79,33 @@ const AppLayout = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Sonner />
-        <Header />
-        <main className="flex-1 min-h-screen">
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
-        </main>
-        <Footer />
-        <ToastNotification />
-        <ChatWidget />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Sonner />
+          <Header />
+          <main className="flex-1 min-h-screen">
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          </main>
+          <Footer />
+          <ToastNotification />
+          <ChatWidget />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 };
 
 const RequireAuth = ({ children, roles }: { children: React.ReactNode; roles?: string[] }) => {
-  const { currentUser } = useStore();
-  if (!currentUser) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(currentUser.role)) return <Navigate to="/" replace />;
+  const { session, profile, loading } = useAuth();
+  
+  if (loading) return <PageLoader />;
+  if (!session) return <Navigate to="/login" replace />;
+  if (roles && profile && !roles.includes(profile.role)) return <Navigate to="/" replace />;
+  // Wait for profile to load before enforcing roles if session exists
+  if (roles && !profile) return <PageLoader />;
+  
   return <>{children}</>;
 };
 

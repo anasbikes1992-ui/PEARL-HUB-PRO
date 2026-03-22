@@ -15,7 +15,8 @@ import SocialListingModal from '@/components/SocialListingModal';
 import { ProviderAnalytics } from '@/components/ProviderAnalytics';
 import ProviderCRM from '@/components/ProviderCRM';
 import RealTimeTracker from '@/components/RealTimeTracker';
-import { Sparkles, LayoutDashboard, List, Users, BarChart3, Settings, Truck, TrendingUp, Info } from 'lucide-react';
+import ProviderSecurity from '@/components/ProviderSecurity';
+import { Sparkles, LayoutDashboard, List, Users, BarChart3, Settings, Truck, TrendingUp, Info, Shield, ShieldAlert } from 'lucide-react';
 
 const PredictiveRevenueChart = () => {
   return (
@@ -86,7 +87,7 @@ export default function ProviderDashboard() {
   } = useStore();
   
   const [modal, setModal] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'listings' | 'crm' | 'fleet' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'listings' | 'crm' | 'fleet' | 'security' | 'settings'>('overview');
   const [activeFleetVehicle, setActiveFleetVehicle] = useState<any>(null);
 
   if (!currentUser) return <Navigate to="/login" replace />;
@@ -169,6 +170,7 @@ export default function ProviderDashboard() {
             { id: 'listings', label: 'My Listings', icon: <List size={14} /> },
             { id: 'crm', label: 'Advanced CRM', icon: <Users size={14} /> },
             (canListVehicle || userRole === 'owner') && { id: 'fleet', label: 'Fleet Ops', icon: <Truck size={14} /> },
+            { id: 'security', label: 'Security & KYC', icon: <Shield size={14} /> },
             { id: 'settings', label: 'Acc. Settings', icon: <Settings size={14} /> },
           ].filter(Boolean).map((tab: any) => (
             <button
@@ -270,7 +272,15 @@ export default function ProviderDashboard() {
             </div>
 
             {/* Add Listing Buttons */}
-            <div className="bg-white/5 rounded-3xl border border-white/10 p-8">
+            <div className={`bg-white/5 rounded-3xl border border-white/10 p-8 relative overflow-hidden ${(currentUser as any).kyc_status !== 'verified' ? 'opacity-80' : ''}`}>
+              {(currentUser as any).kyc_status !== 'verified' && (
+                 <div className="absolute inset-0 bg-obsidian/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center text-center p-6">
+                    <ShieldAlert size={36} className="text-ruby mb-3 drop-shadow-[0_0_15px_rgba(220,38,38,0.5)]" />
+                    <h3 className="font-black text-white text-lg uppercase tracking-tight">KYC Verification Required</h3>
+                    <p className="text-xs text-mist font-medium mt-1 max-w-sm">You must complete Identity Verification in the Security tab before adding new listings to the marketplace.</p>
+                    <Button onClick={() => setActiveTab('security')} className="mt-5 bg-primary hover:bg-gold-light text-primary-foreground font-black uppercase text-[10px] tracking-widest px-6 h-10 rounded-xl shadow-lg shadow-primary/20">Go to KYC Vault</Button>
+                 </div>
+              )}
               <h2 className="font-black text-pearl text-lg mb-8 uppercase tracking-widest flex items-center gap-3">
                 <span className="w-1.5 h-6 bg-primary rounded-full" /> Expand Your Business
               </h2>
@@ -467,6 +477,12 @@ export default function ProviderDashboard() {
                    ))}
                 </div>
              </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'security' && (
+          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
+             <ProviderSecurity />
           </motion.div>
         )}
 
